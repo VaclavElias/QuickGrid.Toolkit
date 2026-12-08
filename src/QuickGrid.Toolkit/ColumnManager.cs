@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components.Forms;
 using QuickGrid.Toolkit.Builders;
 using System.Globalization;
 using System.Net;
@@ -339,6 +340,42 @@ public class ColumnManager<TGridItem>
             Align = align,
             Class = @class,
             OnActionAsync = onChange
+        };
+
+        Add(column);
+
+        return column;
+    }
+
+    /// <summary>
+    /// Adds a checkbox column bound to <see cref="ISelectionDto.IsSelected"/>, for grids that act on the selected rows
+    /// (see <c>IsSelection</c> on the grid). Rows that do not implement <see cref="ISelectionDto"/> get an empty cell.
+    /// </summary>
+    /// <param name="title">The column header.</param>
+    /// <param name="onSelectionChanged">Called after a row is ticked or unticked, for example to re-render the page.</param>
+    public DynamicColumn<TGridItem> AddSelection(string title = "S", Action<TGridItem>? onSelectionChanged = null)
+    {
+        DynamicColumn<TGridItem> column = new()
+        {
+            Title = title,
+            FullTitle = "Select",
+            ChildContent = (item) => (builder) =>
+            {
+                if (item is not ISelectionDto dto) return;
+
+                builder.OpenComponent<InputCheckbox>(0);
+                builder.AddAttribute(1, "Value", BindConverter.FormatValue(dto.IsSelected));
+                builder.AddAttribute(2, "ValueExpression", (Expression<Func<bool>>)(() => dto.IsSelected));
+                builder.AddAttribute(3, "ValueChanged", EventCallback.Factory.Create<bool>(dto, value =>
+                {
+                    dto.IsSelected = value;
+                    onSelectionChanged?.Invoke(item);
+                }));
+                builder.CloseComponent();
+            },
+            ColumnType = typeof(TemplateColumn<TGridItem>),
+            Align = Align.Center,
+            SortBy = GridSort<TGridItem>.ByAscending(p => p == null ? default : ((ISelectionDto)p).IsSelected),
         };
 
         Add(column);
