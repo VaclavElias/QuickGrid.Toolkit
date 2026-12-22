@@ -125,16 +125,16 @@
                     <div class="d-flex justify-content-between gap-2 ms-4">
                         @if (IsSelectAllItems)
                         {
-                            <button @onclick="SelectAllItems" class="btn btn-light btn-xs" type="button">Select All</button>
+                            <button @onclick="SelectAllItems" class="btn btn-light btn-xs py-1" type="button">Select All</button>
                         }
                         @if (SelectedItemsCount > 0)
                         {
-                            <button @onclick="UnselectAllItems" class="btn btn-light btn-xs" type="button">Unselect All</button>
+                            <button @onclick="UnselectAllItems" class="btn btn-light btn-xs py-1" type="button">Unselect All</button>
                             @SelectedItemsAction
                             @if (SelectedItemsActionDropDown != null)
                             {
                                 <div class="dropdown d-inline-block">
-                                    <button class="btn btn-success dropdown-toggle btn-xs" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <button class="btn btn-success dropdown-toggle btn-xs py-1" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                         @SelectedItemsCount SELECTED
                                     </button>
                                     <ul class="dropdown-menu">
