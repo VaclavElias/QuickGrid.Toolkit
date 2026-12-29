@@ -7,13 +7,15 @@
         nested ones such as <code>Owner.Team</code> - and, at a raised depth, <code>Owner.Office.City</code>.
         Multiple words are ANDed, so <code>ana data</code> keeps only
         rows matching both. A word prefixed with <code>-</code> excludes instead: <code>-analytics</code> drops
-        every row mentioning it, and <code>data -analytics</code> combines the two. The settings menu offers
+        every row mentioning it, and <code>data -analytics</code> combines the two. The word <code>or</code>
+        between two words, in any case, keeps rows matching either, and binds more tightly than the space:
+        <code>platform or growth active</code> reads as (platform or growth) and active. The settings menu offers
         <strong>Enable Exact Match</strong>, which switches from "contains" to a whole-value comparison.
     </p>
     <ul>
         <li><code>SearchOptions</code> carries everything the two bindable parameters do not: how deep nested
             properties are walked, case sensitivity, whether terms are ANDed or ORed, whether <code>-word</code>
-            excludes, and which properties are searched at all. It is read live, so the controls below re-run the
+            excludes and <code>OR</code> is an operator, and which properties are searched at all. It is read live, so the controls below re-run the
             search already on screen.</li>
         <li><code>@@bind-QuickSearch</code> gives you the term, and lets you clear or preset it from your own code.</li>
         <li><code>SearchResultChanged</code> reports the matched rows, useful for a count or a chart beside the grid.</li>
@@ -28,6 +30,7 @@
 <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
     <button class="btn btn-sm btn-outline-primary" @onclick='() => _search = "platform"'>Search "platform"</button>
     <button class="btn btn-sm btn-outline-primary" @onclick='() => _search = "bristol"'>Search "bristol"</button>
+    <button class="btn btn-sm btn-outline-primary" @onclick='() => _search = "platform OR growth"'>Search "platform OR growth"</button>
     <button class="btn btn-sm btn-outline-secondary" @onclick="() => _search = null">Clear from code</button>
 
     <span class="small text-muted">Term: <code>@(_search ?? "(none)")</code> · Matches: @_matchCount</span>
@@ -58,6 +61,12 @@
         <input class="form-check-input" type="checkbox" role="switch" id="exclusions"
                @bind="_searchOptions.EnableExclusionTerms" />
         <label class="form-check-label small" for="exclusions">EnableExclusionTerms</label>
+    </div>
+
+    <div class="form-check form-switch">
+        <input class="form-check-input" type="checkbox" role="switch" id="or-operator"
+               @bind="_searchOptions.EnableOrOperator" />
+        <label class="form-check-label small" for="or-operator">EnableOrOperator</label>
     </div>
 </div>
 

@@ -333,6 +333,14 @@ Public API is unchanged throughout this track.
     fails if `ValuesEqual` or `Clone` misses one.
   - `MaxSearchDepth` default is back to **1**; grids that need more set it themselves. Sample: `/search-filtering`
     drives a live options object (nesting, depth against `Owner.Office.City`, exclusions).
+- [x] **D16. `or` between quick search terms.** *(2026-12-29)* `london or bristol` keeps rows matching either,
+  in any case. It binds tighter than the space: `london OR bristol manager` is (london or
+  bristol) and manager. An operator only with an ordinary word on each side - first, last or next to an exclusion it
+  is text. Under exact match it separates whole values and must be upper case (`New York OR London`). `QuickSearchOptions.EnableOrOperator`
+  (default **true**), `SearchTerm.IsAlternative`, 24 tests, README row and sample toggle. A query with an `OR` is not
+  deduplicated, because a repeated term can be a condition of its own. **Consumer-visible change:** a search with a
+  standalone `or` between two words now means "either"; turn it off per grid via `SearchOptions` where
+  `OR` is data (US state codes).
 
 ## Track E — C# 14 / .NET 10 modernization
 

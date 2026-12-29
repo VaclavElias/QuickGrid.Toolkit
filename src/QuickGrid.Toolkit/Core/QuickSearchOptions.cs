@@ -48,6 +48,20 @@ public class QuickSearchOptions
     public bool EnableExclusionTerms { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether <c>or</c> between two words makes them alternatives,
+    /// so <c>london or bristol</c> keeps rows that mention either. Default is true.
+    /// </summary>
+    /// <remarks>
+    /// It binds more tightly than the space between words: <c>london or bristol manager</c> reads as
+    /// (london or bristol) and manager. It is an operator in any case, but only with an ordinary word on each
+    /// side; first, last or next to an exclusion it is text like any other word. Under
+    /// <see cref="ExactMatch"/> it separates whole values and has to be upper case, so a value that contains
+    /// the word stays findable: <c>New York OR London</c>. Turn this off when <c>OR</c> is meaningful data on
+    /// its own - a column of US state codes, say.
+    /// </remarks>
+    public bool EnableOrOperator { get; set; } = true;
+
+    /// <summary>
     /// Maximum depth to search in nested properties. 0 = current level only, 1 = first-level children, etc.
     /// Default is 1, so <c>Owner.Address</c> is searched but <c>Owner.Address.City</c> is not - raise it to 2
     /// for that. Each level costs a reflection walk of every property on every row, per term, so raise it
@@ -68,6 +82,7 @@ public class QuickSearchOptions
         ExcludedColumns = ExcludedColumns is null ? null : [.. ExcludedColumns],
         MultiTermOperator = MultiTermOperator,
         EnableExclusionTerms = EnableExclusionTerms,
+        EnableOrOperator = EnableOrOperator,
         MaxSearchDepth = MaxSearchDepth
     };
 
@@ -92,6 +107,7 @@ public class QuickSearchOptions
             && left.CaseSensitive == right.CaseSensitive
             && left.MultiTermOperator == right.MultiTermOperator
             && left.EnableExclusionTerms == right.EnableExclusionTerms
+            && left.EnableOrOperator == right.EnableOrOperator
             && left.MaxSearchDepth == right.MaxSearchDepth
             && SameContent(left.ColumnNames, right.ColumnNames)
             && SameContent(left.ExcludedColumns, right.ExcludedColumns);

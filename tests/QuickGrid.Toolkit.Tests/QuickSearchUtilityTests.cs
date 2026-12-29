@@ -257,6 +257,94 @@ public class QuickSearchUtilityTests
         Assert.True(QuickSearchUtility.QuickSearch(CreatePerson(), "-LDN", disabled));
     }
 
+    // --- OR between terms -----------------------------------------------------------------------
+    // "a or b" keeps rows matching either, in any case.
+
+    [Theory]
+    [InlineData("zebra OR alice", true)]
+    [InlineData("zebra OR lion", false)]
+    [InlineData("zebra OR lion OR alice", true)]
+    [InlineData("zebra or alice", true)]
+    [InlineData("zebra Or lion", false)]
+    public void Or_KeepsAnItemMatchingAnyAlternative(string query, bool expected)
+        => Assert.Equal(expected, QuickSearchUtility.QuickSearch(CreatePerson(), query));
+
+    [Theory]
+    [InlineData("zebra OR alice london", true)]
+    [InlineData("zebra OR alice paris", false)]
+    [InlineData("alice zebra OR lion", false)]
+    [InlineData("paris OR london zebra OR manager", true)]
+    public void Or_BindsTighterThanTheSpaceBetweenWords(string query, bool expected)
+        => Assert.Equal(expected, QuickSearchUtility.QuickSearch(CreatePerson(), query));
+
+    [Theory]
+    [InlineData("zebra OR alice -paris", true)]
+    [InlineData("zebra OR alice -london", false)]
+    public void Or_IsStillVetoedByAnExclusion(string query, bool expected)
+        => Assert.Equal(expected, QuickSearchUtility.QuickSearch(CreatePerson(), query));
+
+    [Theory]
+    [InlineData("OR alice")]
+    [InlineData("alice or")]
+    [InlineData("alice OR -paris")]
+    public void Or_WithoutAWordOnEachSide_IsOrdinaryText(string query)
+        // Nothing on the person contains "or", so the query fails on that word and not on the others.
+        => Assert.False(QuickSearchUtility.QuickSearch(CreatePerson(), query));
+
+    [Fact]
+    public void Or_RepeatedTermOutsideTheGroup_IsStillRequired()
+        // (zebra or alice) and zebra. Dropping the second "zebra" as a duplicate would make this match.
+        => Assert.False(QuickSearchUtility.QuickSearch(CreatePerson(), "zebra OR alice zebra"));
+
+    [Fact]
+    public void DisabledOrOperator_MatchesTheWordLiterally()
+    {
+        // The opt-out for data where OR is a value of its own, such as a US state code.
+        var disabled = new QuickSearchOptions { EnableOrOperator = false };
+
+        Assert.True(QuickSearchUtility.QuickSearch(CreatePerson(), "zebra OR alice"));
+        Assert.False(QuickSearchUtility.QuickSearch(CreatePerson(), "zebra OR alice", disabled));
+    }
+
+    [Theory]
+    [InlineData("Bob Smith OR Alice Johnson", true)]
+    [InlineData("Paris OR London", true)]
+    [InlineData("Bob Smith OR Carol Jones", false)]
+    [InlineData("Alice OR Johnson", false)]
+    [InlineData("Paris or London", false)]
+    public void Or_UnderExactMatch_SeparatesWholeValues(string query, bool expected)
+    {
+        var options = new QuickSearchOptions { ExactMatch = true };
+
+        Assert.Equal(expected, QuickSearchUtility.QuickSearch(CreatePerson(), query, options));
+    }
+
+    [Fact]
+    public void PrepareTerms_MarksTheTermAfterOr_AsAnAlternative()
+    {
+        var terms = QuickSearchUtility.PrepareTerms("alice OR bob carol", new QuickSearchOptions());
+
+        Assert.Equal(new SearchTerm[] { new("alice", false), new("bob", false, IsAlternative: true), new("carol", false) }, terms);
+    }
+
+    [Fact]
+    public void PrepareTerms_WithExactMatch_SplitsOnOr_AndKeepsSpacesInsideAValue()
+    {
+        var terms = QuickSearchUtility.PrepareTerms(" New York OR London ", new QuickSearchOptions { ExactMatch = true });
+
+        Assert.Equal(new SearchTerm[] { new("New York", false), new("London", false, IsAlternative: true) }, terms);
+    }
+
+    [Fact]
+    public void Or_InOrMode_IsDroppedRatherThanSearchedFor()
+    {
+        var options = new QuickSearchOptions { MultiTermOperator = SearchOperator.Or };
+        var terms = QuickSearchUtility.PrepareTerms("zebra OR alice", options);
+
+        Assert.Equal(["zebra", "alice"], terms.Select(term => term.Text));
+        Assert.True(QuickSearchUtility.Matches(CreatePerson(), terms, options));
+    }
+
     // --- Prepared terms -------------------------------------------------------------------------
     // PrepareTerms/Matches exist so a grid search parses the query once instead of once per row.
     // These pin that the split path is the same one QuickSearch takes, so the fast path cannot drift.

@@ -15,6 +15,9 @@ public static class QuickSearchUtility
     /// </summary>
     private static readonly ConcurrentDictionary<Type, PropertyInfo[]> PropertyCache = new();
 
+    /// <summary>The word that joins two terms as alternatives.</summary>
+    private const string OrOperator = "OR";
+
     private static readonly HashSet<Type> SimpleTypes =
     [
         typeof(string),
@@ -85,14 +88,75 @@ public static class QuickSearchUtility
     {
         if (options.ExactMatch)
         {
-            return [CreateTerm(query.Trim(), options)];
+            return PrepareExactTerms(query, options);
         }
 
-        return query
-            .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Select(token => CreateTerm(token, options))
-            .ToArray();
+        var tokens = query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        // Without an OR every term stands alone, so a repeated one can simply be dropped.
+        if (!options.EnableOrOperator || !tokens.Any(IsOrOperator))
+        {
+            return tokens
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Select(token => CreateTerm(token, options))
+                .ToArray();
+        }
+
+        // With one, nothing is dropped: in "a OR b a" the second "a" is a condition of its own, and removing it
+        // as a duplicate would turn "(a or b) and a" into "a or b".
+        var terms = new List<SearchTerm>(tokens.Length);
+
+        for (var i = 0; i < tokens.Length; i++)
+        {
+            // OR is an operator only with an ordinary word on each side. First, last or next to an exclusion it
+            // is text, which is also what keeps a search for the word itself possible.
+            if (IsOrOperator(tokens[i]) && i + 1 < tokens.Length && terms.Count > 0 && !terms[^1].IsExcluded)
+            {
+                var alternative = CreateTerm(tokens[i + 1], options);
+
+                if (!alternative.IsExcluded)
+                {
+                    terms.Add(alternative with { IsAlternative = true });
+                    i++;
+
+                    continue;
+                }
+            }
+
+            terms.Add(CreateTerm(tokens[i], options));
+        }
+
+        return [.. terms];
+    }
+
+    /// <summary>
+    /// Whether a token is the word that joins two terms as alternatives. Any case: between two words a literal
+    /// "or" is not worth searching for, since it sits inside "director", "York" and half of everything else.
+    /// </summary>
+    private static bool IsOrOperator(string token) => token.Equals(OrOperator, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Exact match compares whole values, so the query is one term - unless it lists several values with
+    /// <c>OR</c> between them, which may themselves contain spaces: <c>New York OR London</c>. Upper case only
+    /// here: the query is a literal value, and "Profit or Loss" has to stay findable as one.
+    /// </summary>
+    private static SearchTerm[] PrepareExactTerms(string query, QuickSearchOptions options)
+    {
+        var whole = CreateTerm(query.Trim(), options);
+
+        if (!options.EnableOrOperator || whole.IsExcluded)
+        {
+            return [whole];
+        }
+
+        var values = query.Split($" {OrOperator} ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        if (values.Length < 2)
+        {
+            return [whole];
+        }
+
+        return [.. values.Select((value, index) => new SearchTerm(value, IsExcluded: false, IsAlternative: index > 0))];
     }
 
     /// <summary>
@@ -121,37 +185,49 @@ public static class QuickSearchUtility
         var hasIncluded = false;
         var anyIncludedMatched = false;
 
+        // And mode reads the terms as groups of alternatives ("a OR b" is one group, a plain term a group of
+        // one) and needs a match in each. This is whether the group being read has one yet.
+        var groupMatched = true;
+
         // A plain loop rather than All/Any: those allocate a closure over the item on every row.
         foreach (var term in terms)
         {
-            var matched = MatchesObject(item, term.Text, typeof(T), 0, options);
-
             // An exclusion vetoes the item outright, in either operator mode: "-manager" is never one of the
             // alternatives an Or query is offering, it is a condition on whatever the alternatives find.
             if (term.IsExcluded)
             {
-                if (matched) return false;
+                if (MatchesObject(item, term.Text, typeof(T), 0, options)) return false;
 
                 continue;
             }
 
             hasIncluded = true;
 
-            // With And a failed term settles it - an exclusion could only have removed the item too. With Or a
-            // match cannot return early, because a later exclusion still gets to veto.
-            if (requireAll)
+            if (!requireAll)
             {
-                if (!matched) return false;
+                // With Or a match cannot return early, because a later exclusion still gets to veto.
+                if (MatchesObject(item, term.Text, typeof(T), 0, options))
+                {
+                    anyIncludedMatched = true;
+                }
             }
-            else if (matched)
+            else if (!term.IsAlternative)
             {
-                anyIncludedMatched = true;
+                // A new group starts here. The one before it is complete, and a group with no match settles it -
+                // an exclusion could only have removed the item too.
+                if (!groupMatched) return false;
+
+                groupMatched = MatchesObject(item, term.Text, typeof(T), 0, options);
+            }
+            else if (!groupMatched)
+            {
+                groupMatched = MatchesObject(item, term.Text, typeof(T), 0, options);
             }
         }
 
-        // Nothing but exclusions ("-salaried") keeps every item they did not veto; And is true because every
-        // included term matched to get here.
-        return !hasIncluded || requireAll || anyIncludedMatched;
+        // Nothing but exclusions ("-salaried") keeps every item they did not veto. With And every group but the
+        // last was checked on the way, so the last one decides.
+        return !hasIncluded || (requireAll ? groupMatched : anyIncludedMatched);
     }
 
     private static bool MatchesObject(object item, string term, Type type, int depth, QuickSearchOptions options)

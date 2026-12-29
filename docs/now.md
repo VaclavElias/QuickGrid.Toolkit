@@ -136,5 +136,7 @@ flowchart TB
   consumer apps opt out with the `AppContext` switch. Waiting for Vaclav's pass.
 - ✅ **`/row-selection` toolbar** (2026-12-29) - the toggle callback now re-renders the page, so the count,
   *Unselect All* and the actions appear; the same call added to `/column-types`.
+- ✅ **D16 `OR` between search terms** (2026-12-29) - `london or bristol`, any case, binding tighter than
+  the space; `EnableOrOperator`, `SearchTerm.IsAlternative`, 24 tests. Waiting for Vaclav's pass.
 - ✅ **xunit.v3** (2026-09-21) - 4.0.1 on Microsoft.Testing.Platform via the root `global.json`; CI on
   `dotnet test --solution`; 165 tests.
