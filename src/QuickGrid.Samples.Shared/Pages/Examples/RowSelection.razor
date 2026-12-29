@@ -14,6 +14,9 @@
         <li><code>ItemKey</code> tells Blazor how to identify a row when the list is reordered; give it a stable
             key such as the primary key.</li>
         <li><code>RowClass</code> is handy here to highlight the selected rows.</li>
+        <li>A column callback such as the toggle's <code>onChange</code> runs inside the grid, so Blazor does not
+            re-render the page after it. Call <code>StateHasChanged</code> there, or the toolbar never learns
+            that the selection changed.</li>
     </ul>
 </ExampleInfo>
 
@@ -63,6 +66,10 @@
 
         // The count in the toolbar and the row highlight both read from the items, so re-read them.
         _itemsVersion++;
+
+        // A column callback runs inside the grid, not as one of this page's own event handlers, so Blazor does
+        // not re-render the page after it. Without this call the toolbar never hears about the selection.
+        StateHasChanged();
 
         return Task.CompletedTask;
     }

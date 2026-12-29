@@ -53,6 +53,11 @@
     cursor: pointer;
 }
 
+/* QuickGrid adds row-clickable to every row while OnRowClick has a handler. */
+tbody tr.row-clickable {
+    cursor: pointer;
+}
+
 /* AddStyledNumber marks each value's nature with <span content="negative|positive|zero">, but the
    toolkit deliberately ships no colours for them: an application styles the natures it cares about
    and leaves the rest looking like ordinary text. Copy a starting palette from app.css in

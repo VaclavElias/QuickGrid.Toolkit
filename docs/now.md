@@ -2,7 +2,7 @@
 
 The one page to open first. Section 1 is the queue in the order I think it should go; section 4 is what left
 the queue. Everything deeper is a link into [plan-version-1.md](plan-version-1.md) (non-breaking 1.x) or
-[plan-version-2.md](plan-version-2.md) (breaking 2.0). Updated 2026-09-21.
+[plan-version-2.md](plan-version-2.md) (breaking 2.0). Updated 2026-12-29.
 
 > **Reprioritised by Vaclav:** (nothing yet - write a line here when you reorder, and I follow it)
 
@@ -55,7 +55,7 @@ Server head, and both consumer apps built. Then it stops and waits for Vaclav's 
 - ⬜ **E1-E3, E5 modernization** - only where it simplifies, as the code is touched anyway.
   → [Track E](plan-version-1.md#track-e--c-14--net-10-modernization)
 - ⏸ **Vaclav's calls** - `LICENSE.txt` still has the MIT placeholders (before any NuGet publish)
-  [A3](plan-version-1.md#track-a--foundations); `CLAUDE.md` says "11" example pages, there are 12; whether
+  [A3](plan-version-1.md#track-a--foundations); whether
   `AddRange` stays prominent in the samples [B5](plan-version-1.md#track-b--correctness-fixes).
 
 ## 2. Queue - version 2.0 (breaking; after 1.x is where it needs to be)
@@ -125,5 +125,16 @@ flowchart TB
 - ✅ **D15 `SearchOptions` parameter** (2026-08-26) - every `QuickSearchOptions` knob reachable per grid, live,
   compared by value; `IsNestedSearch` obsoleted; `MaxSearchDepth` back to 1; Invoicing migrated.
 - ✅ **F7, F8 samples on GitHub Pages + README table** (2026-08) - shared RCL, Server and WebAssembly heads.
+- ✅ **.NET 11** (2026-12-29) - library, samples, tests and both workflows on .NET 11; `global.json` committed; the
+  two Blazor analyzer warnings in the wrapper cleared.
+- ✅ **Row click** (2026-12-29) - `OnRowClick` on the wrapper, passed through to QuickGrid; the toggle, tick,
+  selection and action cells stop their click so it does not also run the row click; pointer cursor for
+  `row-clickable`. Sample `/row-click`. Clicked through on the Server head; waiting for Vaclav's pass.
+- ✅ **Sort and page in the URL** (2026-12-29) - the .NET 11 behaviour recorded in the README and on the samples home
+  page; `QueryParameterNameOptions` on the wrapper keeps two grids on one page apart; a quick search returns to the
+  first page and clears the page from the URL (it was leaving "Page 3 of 1" with no rows). Sample `/url-state`. Both
+  consumer apps opt out with the `AppContext` switch. Waiting for Vaclav's pass.
+- ✅ **`/row-selection` toolbar** (2026-12-29) - the toggle callback now re-renders the page, so the count,
+  *Unselect All* and the actions appear; the same call added to `/column-types`.
 - ✅ **xunit.v3** (2026-09-21) - 4.0.1 on Microsoft.Testing.Platform via the root `global.json`; CI on
   `dotnet test --solution`; 165 tests.

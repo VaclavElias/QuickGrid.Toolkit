@@ -1,0 +1,98 @@
+@page "/url-state"
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<ExampleInfo Route="url-state"
+             Lead="From .NET 11 the sort and the page live in the URL, so they survive a reload, the back button and a shared link.">
+    <p>
+        QuickGrid in .NET 11 renders its sort headers and pager controls as links, and reads the sort column, the
+        direction and the page back from the query string. Sort or page a grid below and watch the address: reload,
+        go back, or open the link in another tab, and the grid returns to the same state.
+    </p>
+    <ul>
+        <li>The parameters are named <code>sort</code>, <code>direction</code> and <code>page</code>, and
+            <strong>every grid on the page that uses those names shares them</strong>. The sort is matched by
+            column title, so two grids with a <em>Name</em> column sort together, and they always page together.</li>
+        <li><code>QueryParameterNameOptions</code> on the wrapper - the same parameter QuickGrid has - gives a grid
+            its own names. <code>new("second-")</code> turns them into <code>second-sort</code>,
+            <code>second-direction</code> and <code>second-page</code>.</li>
+        <li>A quick search returns the grid to its first page and takes the page out of the URL, because the
+            result of a new search may not have the page the grid was on.</li>
+        <li>To keep the buttons of .NET 10, with no sort or page written to the URL, set the switch below at the
+            top of <code>Program.cs</code>. QuickGrid reads it once, when the first grid renders, so it is a
+            decision for the whole application and not something this page can offer as a toggle.</li>
+    </ul>
+    <pre class="border rounded bg-light small p-2"><code>AppContext.SetSwitch(
+    "Microsoft.AspNetCore.Components.QuickGrid.EnableUrlBasedQuickGridNavigationAndSorting", false);</code></pre>
+</ExampleInfo>
+
+<div class="border rounded bg-light small p-2 mb-3">
+    <div class="form-check form-switch mb-1">
+        <input class="form-check-input" type="checkbox" role="switch" id="own-names" @bind="_ownNames" />
+        <label class="form-check-label" for="own-names">
+            Give the second grid its own names (<code>QueryParameterNameOptions</code>) - unticking it is the
+            problem, not a feature: both grids then sort and page together
+        </label>
+    </div>
+    <div>Query string: <code>@(string.IsNullOrEmpty(_query) ? "(empty)" : _query)</code></div>
+</div>
+
+<h3 class="h6">First grid - default names</h3>
+
+<QuickGridWrapper Items="@_items.AsQueryable()"
+                  ColumnManager="_firstColumnManager"
+                  IsPaginator="true"
+                  ItemsPerPage="4" />
+
+<h3 class="h6 mt-4">Second grid - @(_ownNames ? "its own names" : "default names as well")</h3>
+
+<QuickGridWrapper Items="@_items.AsQueryable()"
+                  ColumnManager="_secondColumnManager"
+                  IsPaginator="true"
+                  ItemsPerPage="4"
+                  QueryParameterNameOptions="@(_ownNames ? SecondGridNames : null)" />
+
+<ExampleNav Route="url-state" />
+
+@code {
+    // One instance, held in a field: the grid is handed the same reference on every render.
+    private static readonly QueryParameterNameOptions SecondGridNames = new("second-");
+
+    private List<ProjectDto> _items = [];
+    private readonly ColumnManager<ProjectDto> _firstColumnManager = new();
+    private readonly ColumnManager<ProjectDto> _secondColumnManager = new();
+    private bool _ownNames = true;
+    private string _query = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        _items = ProjectService.GetProjects();
+
+        // The same columns in both grids, so that a shared sort has a column to land on in each.
+        AddColumns(_firstColumnManager);
+        AddColumns(_secondColumnManager);
+
+        _query = new Uri(Navigation.Uri).Query;
+
+        Navigation.LocationChanged += OnLocationChanged;
+    }
+
+    private static void AddColumns(ColumnManager<ProjectDto> columnManager)
+    {
+        columnManager.AddIndexColumn();
+        columnManager.AddSimple(p => p.Name, fullTitle: "Project name");
+        columnManager.AddSimple(p => p.Owner.Name, "Owner");
+        columnManager.AddSimple(p => p.Status, "Status");
+        columnManager.AddNumber(p => p.Tasks, "Tasks");
+    }
+
+    /// <summary>Sorting and paging are navigations now, so the address is all this page has to listen to.</summary>
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        _query = new Uri(args.Location).Query;
+
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+}

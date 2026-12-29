@@ -55,7 +55,9 @@ public class TickColumn<TGridItem> : PropertyColumnBase<TGridItem>
         {
             builder.OpenElement(0, "div");
             builder.AddAttribute(1, "onclick", EventCallback.Factory.Create(this, () => OnClickAsync(item)));
-            builder.AddMarkupContent(2, $"<i class=\"{cssClass}\"></i>");
+            // The click belongs to the tick, so it does not go on to a row click handler.
+            builder.AddEventStopPropagationAttribute(2, "onclick", true);
+            builder.AddMarkupContent(3, $"<i class=\"{cssClass}\"></i>");
             builder.CloseElement();
         }
     }

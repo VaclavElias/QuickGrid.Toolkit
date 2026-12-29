@@ -6,9 +6,50 @@
 
 QuickGrid.Toolkit extends the Blazor QuickGrid with reusable, dynamic column management and small UI utilities. It is especially useful when you render the same kind of data in multiple places but need different visible columns per grid: you declare every possible column once in a `ColumnManager<T>`, and because the column configuration is just data, the same setup can drive several grids that each show a different subset.
 
+## What's new for .NET 11
+
+The toolkit targets .NET 11. QuickGrid itself changed in two ways there, and both reach every grid built with the toolkit.
+
+### Sorting and paging are in the URL
+
+QuickGrid now renders its sort headers and pager controls as links, and keeps the sort column, the direction and the page in the query string (`?sort=Name&direction=asc&page=2`). The state survives a reload, the back button and a shared link. See [Sorting & Paging in the URL](https://vaclavelias.github.io/QuickGrid.Toolkit/url-state).
+
+- **Grids on one page share that state.** Every grid uses the same three names, and the sort is matched by column title, so two grids with a `Name` column sort together and they always page together. Give each grid its own names with `QueryParameterNameOptions`, which the wrapper passes through to QuickGrid:
+
+  ```razor
+  <QuickGridWrapper Items="@_sales.AsQueryable()" ColumnManager="_columnManager"
+                    QueryParameterNameOptions="SalesNames" />
+
+  @code {
+      // sales-sort, sales-direction and sales-page. Held in a field, so the grid gets the same instance on every render.
+      private static readonly QueryParameterNameOptions SalesNames = new("sales-");
+  }
+  ```
+
+- **A quick search returns the grid to its first page** and takes the page out of the URL, because the result of a new search may not have the page the grid was on.
+- **Styles that select the header or pager by element need the class instead**: `button.col-title` no longer matches, `.col-title` does.
+- **To keep the buttons of .NET 10**, with nothing written to the URL, set this switch at the top of `Program.cs`. QuickGrid reads it once, when the first grid renders, so it applies to the whole application and cannot be changed while the application runs. A grid still applies a sort it finds in the URL.
+
+  ```csharp
+  AppContext.SetSwitch("Microsoft.AspNetCore.Components.QuickGrid.EnableUrlBasedQuickGridNavigationAndSorting", false);
+  ```
+
+### Rows can be clicked
+
+`OnRowClick` makes the whole row a click target, and the wrapper passes it through. See [Row Click](https://vaclavelias.github.io/QuickGrid.Toolkit/row-click).
+
+```razor
+<QuickGridWrapper TGridItem="ProjectDto" Items="@_items.AsQueryable()" ColumnManager="_columnManager"
+                  OnRowClick="OpenProject" />
+```
+
+- Rows work from the keyboard: Tab moves from row to row, Enter or Space activates the focused one.
+- QuickGrid gives the rows the `row-clickable` class while a handler is set; the toolkit stylesheet turns it into a pointer cursor.
+- The toolkit's toggle, tick, selection and action cells keep their own clicks, so flagging a row does not open it as well. For a button or link in your own template column, add `@onclick:stopPropagation`.
+
 ## Examples
 
-Twelve example pages, from the low-level building blocks to a full application-grade setup. Every page runs in the [live demo](https://vaclavelias.github.io/QuickGrid.Toolkit/); sources live under [`src/QuickGrid.Samples.Shared/Pages/Examples`](src/QuickGrid.Samples.Shared/Pages/Examples) and are registered in [`ExampleRegistry.cs`](src/QuickGrid.Samples.Shared/Core/ExampleRegistry.cs).
+Fourteen example pages, from the low-level building blocks to a full application-grade setup. Every page runs in the [live demo](https://vaclavelias.github.io/QuickGrid.Toolkit/); sources live under [`src/QuickGrid.Samples.Shared/Pages/Examples`](src/QuickGrid.Samples.Shared/Pages/Examples) and are registered in [`ExampleRegistry.cs`](src/QuickGrid.Samples.Shared/Core/ExampleRegistry.cs).
 
 | Example | Shows | Source |
 | --- | --- | --- |
@@ -17,8 +58,10 @@ Twelve example pages, from the low-level building blocks to a full application-g
 | [Column Types](https://vaclavelias.github.io/QuickGrid.Toolkit/column-types) | Every column helper side by side: text, dates, numbers, ticks, toggles, markup, images, templates and actions | [ColumnTypes.razor](src/QuickGrid.Samples.Shared/Pages/Examples/ColumnTypes.razor) |
 | [Formatting & Styling](https://vaclavelias.github.io/QuickGrid.Toolkit/formatting-styling) | Format strings, conditional cell styling with `CellStyleMap`, row classes, shared `ColumnInfo` definitions | [FormattingStyling.razor](src/QuickGrid.Samples.Shared/Pages/Examples/FormattingStyling.razor) |
 | [Loading, Paging & Refresh](https://vaclavelias.github.io/QuickGrid.Toolkit/loading-paging) | `IsLoading`, pagination, and keeping the grid in step with data that changes underneath it (`ItemsVersion`) | [LoadingPaging.razor](src/QuickGrid.Samples.Shared/Pages/Examples/LoadingPaging.razor) |
+| [Sorting & Paging in the URL](https://vaclavelias.github.io/QuickGrid.Toolkit/url-state) | The sort and the page in the URL from .NET 11, and `QueryParameterNameOptions` to keep two grids on one page apart | [UrlState.razor](src/QuickGrid.Samples.Shared/Pages/Examples/UrlState.razor) |
 | [Search & Filtering](https://vaclavelias.github.io/QuickGrid.Toolkit/search-filtering) | Quick search across every column, `-word` exclusions, exact match, nested properties, and your own filter panel | [SearchFiltering.razor](src/QuickGrid.Samples.Shared/Pages/Examples/SearchFiltering.razor) |
 | [Row Selection](https://vaclavelias.github.io/QuickGrid.Toolkit/row-selection) | Selecting rows with `ISelectionDto` and acting on the selection from the toolbar | [RowSelection.razor](src/QuickGrid.Samples.Shared/Pages/Examples/RowSelection.razor) |
+| [Row Click](https://vaclavelias.github.io/QuickGrid.Toolkit/row-click) | Opening a record from anywhere on its row with `OnRowClick`, while toggles and actions in the cells keep their own clicks | [RowClick.razor](src/QuickGrid.Samples.Shared/Pages/Examples/RowClick.razor) |
 | [Footers & Totals](https://vaclavelias.github.io/QuickGrid.Toolkit/footers-totals) | Automatic totals for numeric columns, or hand-built footer cells for full control | [FootersTotals.razor](src/QuickGrid.Samples.Shared/Pages/Examples/FootersTotals.razor) |
 | [Column Visibility](https://vaclavelias.github.io/QuickGrid.Toolkit/column-visibility) | Showing and hiding columns from your own controls, and refreshing what the wrapper derives from them | [ColumnVisibility.razor](src/QuickGrid.Samples.Shared/Pages/Examples/ColumnVisibility.razor) |
 | [Export](https://vaclavelias.github.io/QuickGrid.Toolkit/export) | Wiring the export events to produce a CSV of what the user is currently looking at | [Export.razor](src/QuickGrid.Samples.Shared/Pages/Examples/Export.razor) |
@@ -84,6 +127,8 @@ Twelve example pages, from the low-level building blocks to a full application-g
 | EF-backed server filtering (`FilterCriteria`) | ⏳ example planned |
 | Pagination, loading indicator, data refresh (`ItemsVersion`) | [Loading, Paging & Refresh](https://vaclavelias.github.io/QuickGrid.Toolkit/loading-paging) |
 | Row selection (`ISelectionDto`) with bulk actions | [Row Selection](https://vaclavelias.github.io/QuickGrid.Toolkit/row-selection) |
+| Row click (`OnRowClick`), with cell controls keeping their own clicks | [Row Click](https://vaclavelias.github.io/QuickGrid.Toolkit/row-click) |
+| Per-grid names for the sort and page in the URL (`QueryParameterNameOptions`) | [Sorting & Paging in the URL](https://vaclavelias.github.io/QuickGrid.Toolkit/url-state) |
 | Toolbar with settings menu | [QuickGridWrapper](https://vaclavelias.github.io/QuickGrid.Toolkit/users-grid-wrapper) |
 | Pluggable icons (`IQuickGridIconProvider`, Bootstrap Icons by default) | [Saved Views & Icons](https://vaclavelias.github.io/QuickGrid.Toolkit/saved-views) |
 | App-wide defaults by subclassing the wrapper | [Your Own Grid Component](https://vaclavelias.github.io/QuickGrid.Toolkit/app-quickgrid) |

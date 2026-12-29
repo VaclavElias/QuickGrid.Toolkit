@@ -16,6 +16,31 @@
     several grids that each expose a different set of visible columns.
 </p>
 
+<h2>New with .NET 11</h2>
+
+<p>
+    The toolkit targets .NET 11, where QuickGrid itself changed in two ways that every grid on this site shows.
+</p>
+
+<div class="list-group mb-4">
+    <a class="list-group-item list-group-item-action" href="url-state">
+        <strong>Sorting and paging moved into the URL</strong>
+        <div class="small text-muted">
+            Sort headers and pager controls are links now, and the sort and page are part of the address: they
+            survive a reload, the back button and a shared link. Grids on one page share that state unless each
+            gets its own names through <code>QueryParameterNameOptions</code>, and an <code>AppContext</code>
+            switch brings back the .NET 10 buttons for a whole application.
+        </div>
+    </a>
+    <a class="list-group-item list-group-item-action" href="row-click">
+        <strong>Rows can be clicked</strong>
+        <div class="small text-muted">
+            <code>OnRowClick</code> makes the whole row a click target, with keyboard support. The wrapper passes it
+            through, and the toolkit's toggle, tick, selection and action cells keep their own clicks.
+        </div>
+    </a>
+</div>
+
 <h2 class="d-flex align-items-center gap-2">
     Examples <span class="badge rounded-pill text-bg-secondary fs-6">@ExampleRegistry.Count</span>
 </h2>

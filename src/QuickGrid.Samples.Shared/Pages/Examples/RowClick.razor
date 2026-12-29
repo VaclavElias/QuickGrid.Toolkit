@@ -1,0 +1,107 @@
+@page "/row-click"
+
+<ExampleInfo Route="row-click"
+             Lead="Make the whole row a click target, to open a record or show its details.">
+    <p>
+        QuickGrid gained <code>OnRowClick</code> in .NET 11, and the wrapper passes it straight through: set it
+        and your handler receives the item of the row that was clicked. Use it where the row itself is the thing
+        to open - a record, a details panel, a dialog - instead of turning one cell into the link.
+    </p>
+    <ul>
+        <li>Rows work from the keyboard too: Tab moves from row to row, and Enter or Space activates the one
+            with the focus.</li>
+        <li>While a handler is set, QuickGrid gives every row the <code>row-clickable</code> class. The toolkit
+            stylesheet turns it into a pointer cursor, and it is there for your own hover or focus styling.</li>
+        <li>Controls inside a cell keep their clicks. The toggle, tick, selection and action columns stop the
+            click at the cell, so flagging or archiving a project below does not open it as well. For a button or
+            link in your own <code>AddTemplateColumn</code> markup, add <code>@@onclick:stopPropagation</code>.</li>
+        <li><code>RowClass</code> marks the row whose details are open; it is the same parameter the
+            <a href="row-selection">Row Selection</a> example uses for its highlight.</li>
+    </ul>
+</ExampleInfo>
+
+<EventLog @ref="_log" Title="Row clicks" EmptyText="Click a row, or Tab to one and press Enter." />
+
+@* TGridItem is stated explicitly: with an EventCallback<T> bound, inference needs the hint. *@
+<QuickGridWrapper TGridItem="ProjectDto"
+                  Items="@_items.AsQueryable()"
+                  ItemsVersion="_itemsVersion"
+                  ColumnManager="_columnManager"
+                  ItemKey="p => p.Id"
+                  RowClass="GetRowClass"
+                  OnRowClick="ShowDetails" />
+
+@if (_selected is not null)
+{
+    <div class="card mt-3" style="max-width: 32rem">
+        <div class="card-body py-2">
+            <div class="d-flex justify-content-between align-items-center">
+                <strong>@_selected.Name</strong>
+                <button class="btn btn-sm btn-light py-0" @onclick="() => _selected = null">Close</button>
+            </div>
+            <dl class="row small mb-0 mt-2">
+                <dt class="col-4">Code</dt><dd class="col-8">@_selected.Code</dd>
+                <dt class="col-4">Owner</dt><dd class="col-8">@_selected.Owner.Name, @_selected.Owner.Team</dd>
+                <dt class="col-4">Status</dt><dd class="col-8">@_selected.Status</dd>
+                <dt class="col-4">Started</dt><dd class="col-8">@_selected.StartedOn.ToString("dd MMM yyyy")</dd>
+                <dt class="col-4">Budget</dt><dd class="col-8">@_selected.Budget.ToString("N0") (@_selected.Remaining.ToString("N0") remaining)</dd>
+                <dt class="col-4">Flagged</dt><dd class="col-8 mb-0">@(_selected.IsFlagged ? "Yes" : "No")</dd>
+            </dl>
+        </div>
+    </div>
+}
+
+<ExampleNav Route="row-click" />
+
+@code {
+    private List<ProjectDto> _items = [];
+    private readonly ColumnManager<ProjectDto> _columnManager = new();
+    private ProjectDto? _selected;
+    private EventLog? _log;
+    private long _itemsVersion;
+
+    protected override void OnInitialized()
+    {
+        _items = ProjectService.GetProjects();
+
+        _columnManager.AddIndexColumn();
+        _columnManager.AddSimple(p => p.Name, fullTitle: "Project name");
+        _columnManager.AddSimple(p => p.Owner.Name, "Owner");
+        _columnManager.AddSimple(p => p.Status, "Status");
+        _columnManager.AddNumber(p => p.Tasks, "Tasks");
+        _columnManager.AddToggleColumn(p => p.IsFlagged, "Flag", onChange: ToggleFlagAsync);
+        _columnManager.AddAction("Archive", "Action", onClick: ArchiveAsync);
+    }
+
+    /// <summary>Highlights the row whose details are on show; runs for every row on each render.</summary>
+    private string? GetRowClass(ProjectDto project) => project == _selected ? "table-active" : null;
+
+    private void ShowDetails(ProjectDto project)
+    {
+        _selected = project;
+
+        _log?.Add($"Row: {project.Name}");
+    }
+
+    private Task ToggleFlagAsync(ProjectDto project)
+    {
+        project.IsFlagged = !project.IsFlagged;
+
+        _itemsVersion++;
+
+        _log?.Add($"Toggle: {project.Name} flagged = {project.IsFlagged}");
+
+        // A column callback runs inside the grid, so the page re-renders only when asked to. The details card
+        // shows the flag, so it has to hear about the change.
+        StateHasChanged();
+
+        return Task.CompletedTask;
+    }
+
+    private Task ArchiveAsync(ProjectDto project)
+    {
+        _log?.Add($"Action: archive {project.Name}");
+
+        return Task.CompletedTask;
+    }
+}

@@ -184,8 +184,8 @@ public class ColumnBuilder<TGridItem>
                 else
                 {
                     builder.OpenElement(0, "div");
-                    builder.AddAttribute(1, "onclick", EventCallback.Factory.Create(this, () => onClick.Invoke(item)));
-                    builder.AddMarkupContent(2, content);
+                    AddCellClick(builder, EventCallback.Factory.Create(this, () => onClick.Invoke(item)));
+                    builder.AddMarkupContent(3, content);
                     builder.CloseElement();
                 }
             }
@@ -242,8 +242,8 @@ public class ColumnBuilder<TGridItem>
                 else
                 {
                     builder.OpenElement(0, "div");
-                    builder.AddAttribute(1, "onclick", EventCallback.Factory.Create(this, () => onClick.Invoke(item)));
-                    builder.AddContent(2, value);
+                    AddCellClick(builder, EventCallback.Factory.Create(this, () => onClick.Invoke(item)));
+                    builder.AddContent(3, value);
                     builder.CloseElement();
                 }
             },
@@ -283,8 +283,8 @@ public class ColumnBuilder<TGridItem>
                 else
                 {
                     builder.OpenElement(0, "div");
-                    builder.AddAttribute(1, "onclick", EventCallback.Factory.Create(this, () => onClick.Invoke(item)));
-                    builder.AddContent(2, staticContent);
+                    AddCellClick(builder, EventCallback.Factory.Create(this, () => onClick.Invoke(item)));
+                    builder.AddContent(3, staticContent);
                     builder.CloseElement();
                 }
             },
@@ -316,8 +316,8 @@ public class ColumnBuilder<TGridItem>
                 {
                     builder.OpenElement(0, "div");
                     if (onClick is not null)
-                        builder.AddAttribute(1, "onclick", EventCallback.Factory.Create(this, () => onClick.Invoke(item)));
-                    builder.AddContent(2, staticContent);
+                        AddCellClick(builder, EventCallback.Factory.Create(this, () => onClick.Invoke(item)));
+                    builder.AddContent(3, staticContent);
                     builder.CloseElement();
                 }
             },
@@ -361,8 +361,8 @@ public class ColumnBuilder<TGridItem>
             else
             {
                 builder.OpenElement(0, "div");
-                builder.AddAttribute(1, "onclick", EventCallback.Factory.Create(this, () => onClick.Invoke(item)));
-                builder.AddMarkupContent(2, markup);
+                AddCellClick(builder, EventCallback.Factory.Create(this, () => onClick.Invoke(item)));
+                builder.AddMarkupContent(3, markup);
                 builder.CloseElement();
             }
         };
@@ -371,5 +371,15 @@ public class ColumnBuilder<TGridItem>
         column.PropertyName = propertyName;
 
         return column;
+    }
+
+    /// <summary>
+    /// Adds the click handler to a cell's wrapping element and stops the click there, so that in a grid with
+    /// <c>OnRowClick</c> a click on the cell runs the cell's handler and not the row's as well.
+    /// </summary>
+    private static void AddCellClick(RenderTreeBuilder builder, EventCallback onClick)
+    {
+        builder.AddAttribute(1, "onclick", onClick);
+        builder.AddEventStopPropagationAttribute(2, "onclick", true);
     }
 }

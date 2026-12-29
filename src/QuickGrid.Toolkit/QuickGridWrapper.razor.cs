@@ -10,6 +10,9 @@ public partial class QuickGridWrapper<TGridItem> : ComponentBase, IAsyncDisposab
     [Inject] protected IServiceProvider ServiceProvider { get; set; } = default!;
     [Inject] protected ILogger<QuickGridWrapper<TGridItem>> Logger { get; set; } = default!;
 
+    // Private, so a subclass that injects its own NavigationManager does not collide with this one.
+    [Inject] private NavigationManager NavigationManager { get; set; } = default!;
+
     [Parameter] public string? Id { get; set; }
 
     /// <summary>
@@ -64,6 +67,26 @@ public partial class QuickGridWrapper<TGridItem> : ComponentBase, IAsyncDisposab
     [Parameter] public bool IsExportEnabled { get; set; }
     [Parameter] public Func<TGridItem, object> ItemKey { get; set; } = x => x!;
     [Parameter] public Func<TGridItem, string?>? RowClass { get; set; }
+
+    /// <summary>
+    /// Called when a row is clicked, or activated with Enter or Space while it has the focus. Passed straight
+    /// through to <c>QuickGrid.OnRowClick</c>, which arrived with .NET 11.
+    /// </summary>
+    /// <remarks>
+    /// QuickGrid makes the rows focusable and gives them the <c>row-clickable</c> class only while a handler is
+    /// set; the toolkit stylesheet turns that class into a pointer cursor.
+    /// </remarks>
+    [Parameter] public EventCallback<TGridItem> OnRowClick { get; set; }
+
+    /// <summary>
+    /// Names of the query parameters in which QuickGrid keeps this grid's sort column, sort direction and page.
+    /// Unset leaves QuickGrid's own <c>sort</c>, <c>direction</c> and <c>page</c>.
+    /// </summary>
+    /// <remarks>
+    /// From .NET 11 QuickGrid keeps that state in the URL, and every grid on a page that uses the same names
+    /// shares it. Give each grid its own prefix, for example <c>new("sales-")</c>, to keep them apart.
+    /// </remarks>
+    [Parameter] public QueryParameterNameOptions? QueryParameterNameOptions { get; set; }
     [Parameter] public EventCallback ColumnSelectionChanged { get; set; }
     [Parameter] public EventCallback<string> QuickSearchChanged { get; set; }
     [Parameter] public EventCallback<bool> ExactMatchChanged { get; set; }
@@ -119,6 +142,9 @@ public partial class QuickGridWrapper<TGridItem> : ComponentBase, IAsyncDisposab
     /// which is normally where the application sets its icons once for every grid.
     /// </summary>
     [Parameter] public IQuickGridIconProvider? Icons { get; set; }
+
+    // One shared instance, so a grid without its own names is handed the same reference on every render.
+    private static readonly QueryParameterNameOptions DefaultQueryParameterNames = new(string.Empty);
 
     public ColumnManager<TGridItem> UsedColumnManager { get; set; } = new();
     public ColumnConfig? SelectedConfiguration { get; set; }
@@ -437,6 +463,8 @@ public partial class QuickGridWrapper<TGridItem> : ComponentBase, IAsyncDisposab
 
         IsLoading = false;
 
+        await ReturnToFirstPageAsync();
+
         await SearchResultChanged.InvokeAsync(VisibleItems?.ToList() ?? []);
     }
 
@@ -444,9 +472,36 @@ public partial class QuickGridWrapper<TGridItem> : ComponentBase, IAsyncDisposab
     {
         await RefreshSearchResultAsync();
 
+        await ReturnToFirstPageAsync();
+
         if (string.IsNullOrEmpty(_search.Query))
         {
             await QuickSearchChanged.InvokeAsync(_search.Query);
+        }
+    }
+
+    /// <summary>
+    /// Goes back to the first page after the search changed. The result of a new search starts at its
+    /// beginning, and a shorter result may not have the page the grid was on.
+    /// </summary>
+    private async Task ReturnToFirstPageAsync()
+    {
+        if (_pagination is null) return;
+
+        // From .NET 11 the paginator takes its page from the URL, so the page has to leave the URL as well.
+        // Otherwise the paginator puts the grid straight back on the page the URL names, which a shorter
+        // result may not have: "Page 3 of 1" and no rows.
+        var pageName = (QueryParameterNameOptions ?? DefaultQueryParameterNames).Page;
+        var firstPageUri = NavigationManager.GetUriWithQueryParameter(pageName, (string?)null);
+
+        if (firstPageUri != NavigationManager.Uri)
+        {
+            NavigationManager.NavigateTo(firstPageUri, replace: true);
+        }
+
+        if (_pagination.CurrentPageIndex > 0)
+        {
+            await _pagination.SetCurrentPageIndexAsync(0);
         }
     }
 

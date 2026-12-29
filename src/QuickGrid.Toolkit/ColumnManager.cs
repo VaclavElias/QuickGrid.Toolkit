@@ -323,6 +323,14 @@ public class ColumnManager<TGridItem>
         return column;
     }
 
+    /// <summary>
+    /// Adds a switch bound to a boolean value, with a callback for when the user flips it.
+    /// </summary>
+    /// <param name="onChange">
+    /// Called with the row's item when the switch changes; set the new value on the item here. It runs inside
+    /// the grid and not as an event handler of the page, so the page is not re-rendered afterwards: call
+    /// <c>StateHasChanged</c> in it when something outside the grid shows the value.
+    /// </param>
     public DynamicColumn<TGridItem> AddToggleColumn(
         Expression<Func<TGridItem, object?>> expression,
         string? title = null,
@@ -363,15 +371,19 @@ public class ColumnManager<TGridItem>
             {
                 if (item is not ISelectionDto dto) return;
 
-                builder.OpenComponent<InputCheckbox>(0);
-                builder.AddAttribute(1, "Value", BindConverter.FormatValue(dto.IsSelected));
-                builder.AddAttribute(2, "ValueExpression", (Expression<Func<bool>>)(() => dto.IsSelected));
-                builder.AddAttribute(3, "ValueChanged", EventCallback.Factory.Create<bool>(dto, value =>
+                // The span is there to stop the click: ticking a row must not also run a row click handler.
+                builder.OpenElement(0, "span");
+                builder.AddEventStopPropagationAttribute(1, "onclick", true);
+                builder.OpenComponent<InputCheckbox>(2);
+                builder.AddAttribute(3, "Value", BindConverter.FormatValue(dto.IsSelected));
+                builder.AddAttribute(4, "ValueExpression", (Expression<Func<bool>>)(() => dto.IsSelected));
+                builder.AddAttribute(5, "ValueChanged", EventCallback.Factory.Create<bool>(dto, value =>
                 {
                     dto.IsSelected = value;
                     onSelectionChanged?.Invoke(item);
                 }));
                 builder.CloseComponent();
+                builder.CloseElement();
             },
             ColumnType = typeof(TemplateColumn<TGridItem>),
             Align = Align.Center,

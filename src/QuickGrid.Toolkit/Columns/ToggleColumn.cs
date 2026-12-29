@@ -41,6 +41,8 @@ public class ToggleColumn<TGridItem> : PropertyColumnBase<TGridItem>
         {
             builder.AddAttribute(7, "checked");
         }
+        // The click belongs to the switch, so it does not go on to a row click handler.
+        builder.AddEventStopPropagationAttribute(8, "onclick", true);
         builder.CloseElement();
         builder.CloseElement();
     }

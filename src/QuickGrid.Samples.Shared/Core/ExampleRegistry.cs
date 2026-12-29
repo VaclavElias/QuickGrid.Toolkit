@@ -32,6 +32,10 @@ public static class ExampleRegistry
             "IsLoading, pagination, and keeping the grid in step with data that changes underneath it.",
             "LoadingPaging.razor"),
 
+        new("url-state", "Sorting & Paging in the URL",
+            "From .NET 11 QuickGrid keeps the sort and the page in the URL: what that gives you, and how to keep two grids on one page apart.",
+            "UrlState.razor"),
+
         new("search-filtering", "Search & Filtering",
             "Quick search across every column, exact match, nested properties, and your own filter panel.",
             "SearchFiltering.razor"),
@@ -39,6 +43,10 @@ public static class ExampleRegistry
         new("row-selection", "Row Selection",
             "Select rows with ISelectionDto and act on the selection from the toolbar.",
             "RowSelection.razor"),
+
+        new("row-click", "Row Click",
+            "Open a record by clicking anywhere on its row with OnRowClick, new in .NET 11, while toggles and actions in the cells keep their own clicks.",
+            "RowClick.razor"),
 
         new("footers-totals", "Footers & Totals",
             "Automatic totals for numeric columns, or hand-built footer cells for full control.",

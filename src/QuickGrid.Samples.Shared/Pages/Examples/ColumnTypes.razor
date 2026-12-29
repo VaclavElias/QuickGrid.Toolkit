@@ -18,7 +18,7 @@
             <tr><td><code>AddNumber</code></td><td>Right-aligned number</td><td>Overloads for <code>int</code>, <code>decimal</code> and <code>double</code>.</td></tr>
             <tr><td><code>AddStyledNumber</code></td><td>Number + state</td><td>Emits <code>content="positive|negative|zero"</code> for CSS to colour. See <a href="formatting-styling">Formatting &amp; Styling</a>.</td></tr>
             <tr><td><code>AddTickColumn</code></td><td>✔ / ✖</td><td><code>showOnlyTrue</code> hides the cross; <code>trueClass</code>/<code>falseClass</code> swap in your own icons.</td></tr>
-            <tr><td><code>AddToggleColumn</code></td><td>Switch</td><td>Calls back on change so you can persist the new value.</td></tr>
+            <tr><td><code>AddToggleColumn</code></td><td>Switch</td><td>Calls back on change so you can persist the new value. The page is not re-rendered for you; call <code>StateHasChanged</code> if it shows the value elsewhere.</td></tr>
             <tr><td><code>AddImageColumn</code></td><td><code>&lt;img&gt;</code></td><td>The value is used as the <code>src</code>.</td></tr>
             <tr><td><code>AddMarkup</code></td><td>Raw HTML</td><td>Rendered unencoded, so only pass markup you build yourself.</td></tr>
             <tr><td><code>AddTemplateColumn</code></td><td>A <code>RenderFragment</code></td><td>Full Blazor markup when a helper is not enough.</td></tr>
@@ -101,6 +101,10 @@
         _itemsVersion++;
 
         _log?.Add($"Toggle: {project.Name} flagged = {project.IsFlagged}");
+
+        // A column callback runs inside the grid, so the page re-renders - and the wrapper sees the new
+        // ItemsVersion - only when asked to.
+        StateHasChanged();
 
         return Task.CompletedTask;
     }
