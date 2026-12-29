@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Start here
 
-Read [`.github/copilot-instructions.md`](.github/copilot-instructions.md) first — it covers the project overview, target framework (.NET 10), build/run commands, coding conventions, and change-scope rules. This file does **not** repeat those; it adds the deeper architecture detail and the sharp edges that aren't obvious from reading any single file.
+Read [`.github/copilot-instructions.md`](.github/copilot-instructions.md) first — it covers the project overview, target framework (.NET 11), build/run commands, coding conventions, and change-scope rules. This file does **not** repeat those; it adds the deeper architecture detail and the sharp edges that aren't obvious from reading any single file.
 
 Quick reminders that matter most often:
 - Build: `dotnet build QuickGrid.Toolkit.slnx` · Run demo: `dotnet run --project src/QuickGrid.Samples` (Blazor Server head) or `dotnet run --project src/QuickGrid.Samples.Wasm` (WebAssembly head, deployed to GitHub Pages). Example pages/services live in the shared RCL `src/QuickGrid.Samples.Shared`; the heads are thin hosts.

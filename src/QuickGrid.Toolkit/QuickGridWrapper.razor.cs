@@ -366,10 +366,12 @@ public partial class QuickGridWrapper<TGridItem> : ComponentBase, IAsyncDisposab
     {
         if (_isDisposed) return;
 
-        var moduleTask = _moduleTask ??= JS.InvokeAsync<IJSObjectReference>("import", "./_content/QuickGrid.Toolkit/quickGridToolkit.js").AsTask();
+        Task<IJSObjectReference>? moduleTask = null;
 
         try
         {
+            moduleTask = _moduleTask ??= JS.InvokeAsync<IJSObjectReference>("import", "./_content/QuickGrid.Toolkit/quickGridToolkit.js").AsTask();
+
             var module = await moduleTask;
 
             if (_isDisposed) return;
@@ -382,7 +384,7 @@ public partial class QuickGridWrapper<TGridItem> : ComponentBase, IAsyncDisposab
         catch (Exception ex) when (ex is OperationCanceledException or JSDisconnectedException)
         {
             // The circuit dropped or the call timed out. Forget a failed import so a later render can retry it.
-            if (moduleTask.IsCanceled || moduleTask.IsFaulted)
+            if (moduleTask is { IsCanceled: true } or { IsFaulted: true })
                 _moduleTask = null;
         }
     }
@@ -633,7 +635,9 @@ public partial class QuickGridWrapper<TGridItem> : ComponentBase, IAsyncDisposab
 
         // The title push is deferred to the next OnAfterRenderAsync, so make sure one happens: a caller that
         // changed a column outside a UI event (a preference load, a timer) has no render of its own to ride on.
+#pragma warning disable BL0012 // Needed, see above: the analyzer assumes every caller is a UI event
         StateHasChanged();
+#pragma warning restore BL0012
     }
 
     private async Task SelectView(ColumnConfig config)

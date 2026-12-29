@@ -17,7 +17,7 @@ There is no domain/infrastructure layering and no `DbContext` in this repository
 
 ## Target framework & dependencies
 
-- **.NET 10** for both projects.
+- **.NET 11** for both projects.
 - Library depends on `Microsoft.AspNetCore.Components.Web` and `Microsoft.AspNetCore.Components.QuickGrid.EntityFrameworkAdapter`. EF Core APIs (e.g. `ToListAsync`) are used in `QuickGridWrapper` to support EF-backed grids in consuming apps, but no EF model or `DbContext` exists in this repo.
 - Frontend: Blazor with minimal JS interop. Bootstrap 5 + Bootstrap Icons (or a custom `IQuickGridIconProvider`) are expected in the host app.
 
