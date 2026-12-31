@@ -33,7 +33,7 @@ public static class ExampleRegistry
             "LoadingPaging.razor"),
 
         new("url-state", "Sorting & Paging in the URL",
-            "From .NET 11 QuickGrid keeps the sort and the page in the URL: what that gives you, and how to keep two grids on one page apart.",
+            "From .NET 11 QuickGrid keeps the sort and the page in the URL: what that gives you, how to keep two grids on one page apart, and how to page without the URL.",
             "UrlState.razor"),
 
         new("search-filtering", "Search & Filtering",

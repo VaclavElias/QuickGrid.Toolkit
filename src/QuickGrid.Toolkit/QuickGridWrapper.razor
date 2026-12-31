@@ -153,11 +153,18 @@
 {
     @FilterSection
 }
-<QuickGrid @ref="_grid" Items="@VisibleItems" Class="@GetTableClass()" Theme="@Theme" Pagination="@_pagination" id="@Id" ItemKey="ItemKey" RowClass="RowClass" OnRowClick="OnRowClick" QueryParameterNameOptions="@(QueryParameterNameOptions ?? DefaultQueryParameterNames)">
+<WrapperGrid @ref="_grid" UseInMemorySort="UseInMemorySort" Items="@VisibleItems" Class="@GetTableClass()" Theme="@Theme" Pagination="@_pagination" id="@Id" ItemKey="ItemKey" RowClass="RowClass" OnRowClick="OnRowClick" QueryParameterNameOptions="@(QueryParameterNameOptions ?? DefaultQueryParameterNames)">
     @QuickGridColumns.Columns(UsedColumnManager)
-</QuickGrid>
+</WrapperGrid>
 @if (IsPaginator && _pagination != null)
 {
-    <Paginator State="@_pagination" />
+    if (UseInMemoryPaginator)
+    {
+        <InMemoryPaginator State="@_pagination" />
+    }
+    else
+    {
+        <Paginator State="@_pagination" />
+    }
 }
 @Footer

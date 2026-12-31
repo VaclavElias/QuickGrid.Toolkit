@@ -18,12 +18,15 @@
             <code>second-direction</code> and <code>second-page</code>.</li>
         <li>A quick search returns the grid to its first page and takes the page out of the URL, because the
             result of a new search may not have the page the grid was on.</li>
-        <li>To keep the buttons of .NET 10, with no sort or page written to the URL, set the switch below at the
-            top of <code>Program.cs</code>. QuickGrid reads it once, when the first grid renders, so it is a
-            decision for the whole application and not something this page can offer as a toggle.</li>
+        <li><code>UseInMemoryPaginator</code> on the wrapper keeps the page out of the URL. The pager looks the same,
+            but a grid opened later on the same address starts on its first page instead of the page the previous
+            grid was left on. Set it in the constructor of
+            <a href="app-quickgrid">your own grid component</a> to choose it for a whole application.</li>
+        <li><code>UseInMemorySort</code> does the same for the sort. It needs QuickGrid's <code>AppContext</code>
+            switch <code>EnableUrlBasedQuickGridNavigationAndSorting</code> set to <code>false</code> at the top of
+            <code>Program.cs</code>, a decision for the whole application, so this page has no toggle for it. The
+            switch alone only renders buttons instead of links: a click still updates the address.</li>
     </ul>
-    <pre class="border rounded bg-light small p-2"><code>AppContext.SetSwitch(
-    "Microsoft.AspNetCore.Components.QuickGrid.EnableUrlBasedQuickGridNavigationAndSorting", false);</code></pre>
 </ExampleInfo>
 
 <div class="border rounded bg-light small p-2 mb-3">
@@ -34,6 +37,12 @@
             problem, not a feature: both grids then sort and page together
         </label>
     </div>
+    <div class="form-check form-switch mb-1">
+        <input class="form-check-input" type="checkbox" role="switch" id="in-memory-paginator" @bind="_useInMemoryPaginator" />
+        <label class="form-check-label" for="in-memory-paginator">
+            Keep the page of both grids out of the URL (<code>UseInMemoryPaginator</code>)
+        </label>
+    </div>
     <div>Query string: <code>@(string.IsNullOrEmpty(_query) ? "(empty)" : _query)</code></div>
 </div>
 
@@ -42,6 +51,7 @@
 <QuickGridWrapper Items="@_items.AsQueryable()"
                   ColumnManager="_firstColumnManager"
                   IsPaginator="true"
+                  UseInMemoryPaginator="_useInMemoryPaginator"
                   ItemsPerPage="4" />
 
 <h3 class="h6 mt-4">Second grid - @(_ownNames ? "its own names" : "default names as well")</h3>
@@ -49,6 +59,7 @@
 <QuickGridWrapper Items="@_items.AsQueryable()"
                   ColumnManager="_secondColumnManager"
                   IsPaginator="true"
+                  UseInMemoryPaginator="_useInMemoryPaginator"
                   ItemsPerPage="4"
                   QueryParameterNameOptions="@(_ownNames ? SecondGridNames : null)" />
 
@@ -62,6 +73,7 @@
     private readonly ColumnManager<ProjectDto> _firstColumnManager = new();
     private readonly ColumnManager<ProjectDto> _secondColumnManager = new();
     private bool _ownNames = true;
+    private bool _useInMemoryPaginator;
     private string _query = string.Empty;
 
     protected override void OnInitialized()

@@ -1,0 +1,16 @@
+<div class="paginator">
+    @if (State.TotalItemCount.HasValue)
+    {
+        <div><strong>@State.TotalItemCount</strong> items</div>
+        <nav role="navigation" aria-label="Pagination">
+            <button class="go-first" type="button" @onclick="() => GoToPageAsync(0)" disabled="@(!CanGoBack)" title="Go to first page" aria-label="Go to first page"></button>
+            <button class="go-previous" type="button" @onclick="() => GoToPageAsync(State.CurrentPageIndex - 1)" disabled="@(!CanGoBack)" title="Go to previous page" aria-label="Go to previous page"></button>
+            <div class="pagination-text" aria-live="polite" aria-atomic="true">
+                Page <strong>@(State.CurrentPageIndex + 1)</strong>
+                of <strong>@(State.LastPageIndex + 1)</strong>
+            </div>
+            <button class="go-next" type="button" @onclick="() => GoToPageAsync(State.CurrentPageIndex + 1)" disabled="@(!CanGoForward)" title="Go to next page" aria-label="Go to next page"></button>
+            <button class="go-last" type="button" @onclick="() => GoToPageAsync(State.LastPageIndex ?? 0)" disabled="@(!CanGoForward)" title="Go to last page" aria-label="Go to last page"></button>
+        </nav>
+    }
+</div>

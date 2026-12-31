@@ -48,6 +48,29 @@ public partial class QuickGridWrapper<TGridItem> : ComponentBase, IAsyncDisposab
     [Parameter] public IQueryable<TGridItem>? QueryableItems { get; set; }
     [Parameter] public ColumnManager<TGridItem> ColumnManager { get; set; } = new();
     [Parameter] public bool IsPaginator { get; set; }
+
+    /// <summary>
+    /// Pages with <see cref="InMemoryPaginator"/>, which keeps the page out of the URL, instead of QuickGrid's own
+    /// <see cref="Paginator"/>. Off by default. Set it in the constructor of your own grid component to choose it
+    /// for a whole application.
+    /// </summary>
+    /// <remarks>
+    /// From .NET 11 <see cref="Paginator"/> keeps the page in the URL, so the page survives a reload, and grids that
+    /// share the address share the page as well. This affects paging only, see <see cref="UseInMemorySort"/>.
+    /// </remarks>
+    [Parameter] public bool UseInMemoryPaginator { get; set; }
+
+    /// <summary>
+    /// Keeps the sort in the grid instead of the URL, so that a sort in one grid never reaches the next one, for
+    /// example on another tab. Off by default. Set it in the constructor of your own grid component to choose it for
+    /// a whole application. Read once, when the grid is created.
+    /// </summary>
+    /// <remarks>
+    /// Needs the <c>EnableUrlBasedQuickGridNavigationAndSorting</c> switch set to <see langword="false"/> at the top of
+    /// <c>Program.cs</c>, which renders the sort headers as buttons; without it the grid throws. Combine it with
+    /// <see cref="UseInMemoryPaginator"/> to keep the URL free of both.
+    /// </remarks>
+    [Parameter] public bool UseInMemorySort { get; set; }
     [Parameter] public bool IsLoading { get; set; }
     [Parameter] public bool IsSelection { get; set; }
     [Parameter] public bool IsSelectAllItems { get; set; }
@@ -187,7 +210,7 @@ public partial class QuickGridWrapper<TGridItem> : ComponentBase, IAsyncDisposab
     private long _prevItemsVersion;
     private string? _lastRenderedFooter;
 
-    private QuickGrid<TGridItem>? _grid;
+    private WrapperGrid<TGridItem>? _grid;
     private PaginationState? _pagination;
     private ColumnManager<TGridItem> _defaultColumnManager = new();
 
@@ -297,6 +320,10 @@ public partial class QuickGridWrapper<TGridItem> : ComponentBase, IAsyncDisposab
 
         return options;
     }
+
+    // A subclass that awaits in OnInitializedAsync renders before OnParametersSetAsync has run. Without the pagination
+    // state, that render shows every row, and the pager stays empty until something else renders the grid.
+    protected override void OnInitialized() => EnsurePaginationState();
 
     protected override async Task OnParametersSetAsync()
     {
@@ -488,20 +515,30 @@ public partial class QuickGridWrapper<TGridItem> : ComponentBase, IAsyncDisposab
     {
         if (_pagination is null) return;
 
-        // From .NET 11 the paginator takes its page from the URL, so the page has to leave the URL as well.
-        // Otherwise the paginator puts the grid straight back on the page the URL names, which a shorter
-        // result may not have: "Page 3 of 1" and no rows.
+        if (!UseInMemoryPaginator)
+        {
+            RemovePageFromUrl();
+        }
+
+        if (_pagination.CurrentPageIndex > 0)
+        {
+            await _pagination.SetCurrentPageIndexAsync(0);
+        }
+    }
+
+    /// <summary>
+    /// From .NET 11 QuickGrid's own paginator takes its page from the URL, so the page has to leave the URL as well.
+    /// Otherwise the paginator puts the grid straight back on the page the URL names, which a shorter result may not
+    /// have: "Page 3 of 1" and no rows.
+    /// </summary>
+    private void RemovePageFromUrl()
+    {
         var pageName = (QueryParameterNameOptions ?? DefaultQueryParameterNames).Page;
         var firstPageUri = NavigationManager.GetUriWithQueryParameter(pageName, (string?)null);
 
         if (firstPageUri != NavigationManager.Uri)
         {
             NavigationManager.NavigateTo(firstPageUri, replace: true);
-        }
-
-        if (_pagination.CurrentPageIndex > 0)
-        {
-            await _pagination.SetCurrentPageIndexAsync(0);
         }
     }
 

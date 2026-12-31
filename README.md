@@ -28,11 +28,23 @@ QuickGrid now renders its sort headers and pager controls as links, and keeps th
 
 - **A quick search returns the grid to its first page** and takes the page out of the URL, because the result of a new search may not have the page the grid was on.
 - **Styles that select the header or pager by element need the class instead**: `button.col-title` no longer matches, `.col-title` does.
-- **To keep the buttons of .NET 10**, with nothing written to the URL, set this switch at the top of `Program.cs`. QuickGrid reads it once, when the first grid renders, so it applies to the whole application and cannot be changed while the application runs. A grid still applies a sort it finds in the URL.
+- **The page carries over to the next grid.** The pager reads its page from the URL, so a grid opened later on the same address, such as the next drilldown, starts on the page the previous one was left on. When the data shrinks, the pager can also show "Page 16 of 3" with no rows.
+- **So does the sort.** A grid on another tab is sorted by the same column if it has one with that title. Clearing the query string in the address bar does not help, because the application still knows the old address.
+- **To keep the page out of the URL**, set `UseInMemoryPaginator`. The wrapper then uses the toolkit's `InMemoryPaginator`, which looks the same, always starts on the first page and stays within the pages there are. It is off by default. Choose it for a whole application in the constructor of [your own grid component](https://vaclavelias.github.io/QuickGrid.Toolkit/app-quickgrid), or next to a plain `QuickGrid` use `<InMemoryPaginator State="_pagination" />`.
+- **To keep the sort out of the URL**, set `UseInMemorySort`, and set QuickGrid's switch at the top of `Program.cs`. The switch turns the sort headers into buttons, which this needs; without it the grid throws.
 
   ```csharp
+  public AppQuickGrid()
+  {
+      UseInMemoryPaginator = true;
+      UseInMemorySort = true;
+  }
+
+  // Program.cs
   AppContext.SetSwitch("Microsoft.AspNetCore.Components.QuickGrid.EnableUrlBasedQuickGridNavigationAndSorting", false);
   ```
+
+- **The switch alone does not turn any of this off.** It only renders buttons instead of links; a click still writes the sort and the page to the URL. Microsoft documents this under [Pagination modes](https://learn.microsoft.com/aspnet/core/blazor/components/quickgrid?view=aspnetcore-11.0#pagination-modes).
 
 ### Rows can be clicked
 
@@ -130,6 +142,7 @@ Fourteen example pages, from the low-level building blocks to a full application
 | Row selection (`ISelectionDto`) with bulk actions | [Row Selection](https://vaclavelias.github.io/QuickGrid.Toolkit/row-selection) |
 | Row click (`OnRowClick`), with cell controls keeping their own clicks | [Row Click](https://vaclavelias.github.io/QuickGrid.Toolkit/row-click) |
 | Per-grid names for the sort and page in the URL (`QueryParameterNameOptions`) | [Sorting & Paging in the URL](https://vaclavelias.github.io/QuickGrid.Toolkit/url-state) |
+| Paging and sorting without the URL (`UseInMemoryPaginator`, `UseInMemorySort`), opt-in | [Sorting & Paging in the URL](https://vaclavelias.github.io/QuickGrid.Toolkit/url-state) |
 | Toolbar with settings menu | [QuickGridWrapper](https://vaclavelias.github.io/QuickGrid.Toolkit/users-grid-wrapper) |
 | Pluggable icons (`IQuickGridIconProvider`, Bootstrap Icons by default) | [Saved Views & Icons](https://vaclavelias.github.io/QuickGrid.Toolkit/saved-views) |
 | App-wide defaults by subclassing the wrapper | [Your Own Grid Component](https://vaclavelias.github.io/QuickGrid.Toolkit/app-quickgrid) |

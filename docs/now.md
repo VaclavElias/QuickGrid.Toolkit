@@ -2,7 +2,7 @@
 
 The one page to open first. Section 1 is the queue in the order I think it should go; section 4 is what left
 the queue. Everything deeper is a link into [plan-version-1.md](plan-version-1.md) (non-breaking 1.x) or
-[plan-version-2.md](plan-version-2.md) (breaking 2.0). Updated 2026-12-29.
+[plan-version-2.md](plan-version-2.md) (breaking 2.0). Updated 2026-12-31.
 
 > **Reprioritised by Vaclav:** (nothing yet - write a line here when you reorder, and I follow it)
 
@@ -133,7 +133,17 @@ flowchart TB
 - ✅ **Sort and page in the URL** (2026-12-29) - the .NET 11 behaviour recorded in the README and on the samples home
   page; `QueryParameterNameOptions` on the wrapper keeps two grids on one page apart; a quick search returns to the
   first page and clears the page from the URL (it was leaving "Page 3 of 1" with no rows). Sample `/url-state`. Both
-  consumer apps opt out with the `AppContext` switch. Waiting for Vaclav's pass.
+  consumer apps opt out with the `AppContext` switch. Waiting for Vaclav's pass. *Correction 2026-12-31: the switch
+  only brings the buttons back, the URL is still written.*
+- ✅ **`UseInMemoryPaginator`** (2026-12-31) - opt-in pager that keeps the page out of the URL, so the next drilldown
+  starts on page 1 and shrinking data never shows "Page 16 of 3"; `InMemoryPaginator` also works next to a plain
+  `QuickGrid`. Twenty360 opts in through its `AppQuickGrid`. Toggle on `/url-state`. Waiting for Vaclav's pass.
+- ✅ **`UseInMemorySort`** (2026-12-31) - opt-in, keeps the sort in the grid, so sorting one tab no longer sorts the
+  next. `WrapperGrid` replaces QuickGrid's private `NavigationManager`; 2 tests guard it. Needs the `AppContext`
+  switch. If that property ever goes, a patched copy of QuickGrid also works (tried: 13 added lines, merged with
+  upstream without conflicts). Twenty360 opts in. Waiting for Vaclav's pass.
+- ✅ **Paging from the first render** (2026-12-31) - a subclass that awaits in `OnInitializedAsync` first showed every
+  row and an empty pager, and stayed that way when nothing else rendered it.
 - ✅ **`/row-selection` toolbar** (2026-12-29) - the toggle callback now re-renders the page, so the count,
   *Unselect All* and the actions appear; the same call added to `/column-types`.
 - ✅ **D16 `OR` between search terms** (2026-12-29) - `london or bristol`, any case, binding tighter than
