@@ -137,11 +137,11 @@ flowchart TB
   only brings the buttons back, the URL is still written.*
 - ✅ **`UseInMemoryPaginator`** (2026-12-31) - opt-in pager that keeps the page out of the URL, so the next drilldown
   starts on page 1 and shrinking data never shows "Page 16 of 3"; `InMemoryPaginator` also works next to a plain
-  `QuickGrid`. Twenty360 opts in through its `AppQuickGrid`. Toggle on `/url-state`. Waiting for Vaclav's pass.
+  `QuickGrid`. Both consumer apps opt in through their `AppQuickGrid`. Toggle on `/url-state`. Waiting for Vaclav's pass.
 - ✅ **`UseInMemorySort`** (2026-12-31) - opt-in, keeps the sort in the grid, so sorting one tab no longer sorts the
   next. `WrapperGrid` replaces QuickGrid's private `NavigationManager`; 2 tests guard it. Needs the `AppContext`
   switch. If that property ever goes, a patched copy of QuickGrid also works (tried: 13 added lines, merged with
-  upstream without conflicts). Twenty360 opts in. Waiting for Vaclav's pass.
+  upstream without conflicts). Both consumer apps opt in. Waiting for Vaclav's pass.
 - ✅ **Paging from the first render** (2026-12-31) - a subclass that awaits in `OnInitializedAsync` first showed every
   row and an empty pager, and stayed that way when nothing else rendered it.
 - ✅ **`/row-selection` toolbar** (2026-12-29) - the toggle callback now re-renders the page, so the count,
